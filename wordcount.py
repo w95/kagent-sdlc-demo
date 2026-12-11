@@ -9,8 +9,10 @@ Behavior:
 - One argument: read that file and print "lines words chars" (same as before).
 - Multiple arguments: for each file print "lines words chars filename" on its own line,
   then print a final total line: "lines words chars total".
+- Add --json to emit JSON instead of the plain text format.
 """
 
+import json
 import sys
 
 
@@ -25,7 +27,6 @@ def count(text):
     if text == "":
         return {"lines": 0, "words": 0, "chars": 0}
     lines = text.count("\n") + (0 if text.endswith("\n") and text != "" else 1)
-    # words: split on any whitespace
     words = len(text.split())
     chars = len(text)
     return {"lines": lines, "words": words, "chars": chars}
@@ -36,24 +37,33 @@ def _read_file(path):
         return f.read()
 
 
+def _print_counts(counts, as_json=False):
+    if as_json:
+        print(json.dumps(counts))
+    else:
+        print(f"{counts['lines']} {counts['words']} {counts['chars']}")
+
+
 def main(argv=None):
     argv = argv if argv is not None else sys.argv[1:]
-    # No arguments: read stdin and print counts (single-line)
+    as_json = False
+    if "--json" in argv:
+        as_json = True
+        argv = [arg for arg in argv if arg != "--json"]
+
     if len(argv) == 0:
         data = sys.stdin.read()
         c = count(data)
-        print(f"{c['lines']} {c['words']} {c['chars']}")
+        _print_counts(c, as_json=as_json)
         return
 
-    # Single argument: keep existing single-line output (no filename)
     if len(argv) == 1:
         path = argv[0]
         data = _read_file(path)
         c = count(data)
-        print(f"{c['lines']} {c['words']} {c['chars']}")
+        _print_counts(c, as_json=as_json)
         return
 
-    # Multiple arguments: print one line per file with filename, then a total line
     total_lines = 0
     total_words = 0
     total_chars = 0
@@ -63,8 +73,14 @@ def main(argv=None):
         total_lines += c['lines']
         total_words += c['words']
         total_chars += c['chars']
-        print(f"{c['lines']} {c['words']} {c['chars']} {path}")
-    print(f"{total_lines} {total_words} {total_chars} total")
+        if as_json:
+            print(json.dumps({**c, "filename": path}))
+        else:
+            print(f"{c['lines']} {c['words']} {c['chars']} {path}")
+    if as_json:
+        print(json.dumps({"lines": total_lines, "words": total_words, "chars": total_chars, "filename": "total"}))
+    else:
+        print(f"{total_lines} {total_words} {total_chars} total")
 
 
 if __name__ == "__main__":
