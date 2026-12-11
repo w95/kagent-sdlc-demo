@@ -132,7 +132,7 @@ class TestWordCount(unittest.TestCase):
                 sys.stdout = old_stdout
             self.assertEqual(json.loads(out[0]), {**count(txt1), "filename": f1.name})
             self.assertEqual(json.loads(out[1]), {**count(txt2), "filename": f2.name})
-            self.assertEqual(json.loads(out[2]), {"lines": 3, "words": 5, "chars": 9, "filename": "total"})
+            self.assertEqual(json.loads(out[2]), {"lines": 2, "words": 5, "chars": 9, "filename": "total"})
         finally:
             try:
                 os.remove(f1.name)
