@@ -1,8 +1,14 @@
 """Tiny word count utility.
 
 Provides count(text) -> dict with keys 'lines', 'words', 'chars'.
-Also provides a main() CLI that reads an optional file path argument (reads stdin when none)
-and prints the three integers (lines words chars) separated by spaces and a newline.
+Also provides a main() CLI that reads optional file path arguments (reads stdin when none)
+and prints the counts.
+
+Behavior:
+- No arguments: read stdin and print "lines words chars" (same as before).
+- One argument: read that file and print "lines words chars" (same as before).
+- Multiple arguments: for each file print "lines words chars filename" on its own line,
+  then print a final total line: "lines words chars total".
 """
 
 import sys
@@ -25,17 +31,40 @@ def count(text):
     return {"lines": lines, "words": words, "chars": chars}
 
 
+def _read_file(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
 def main(argv=None):
     argv = argv if argv is not None else sys.argv[1:]
-    if len(argv) >= 1:
-        path = argv[0]
-        with open(path, "r", encoding="utf-8") as f:
-            data = f.read()
-    else:
+    # No arguments: read stdin and print counts (single-line)
+    if len(argv) == 0:
         data = sys.stdin.read()
-    c = count(data)
-    # print lines words chars
-    print(f"{c['lines']} {c['words']} {c['chars']}")
+        c = count(data)
+        print(f"{c['lines']} {c['words']} {c['chars']}")
+        return
+
+    # Single argument: keep existing single-line output (no filename)
+    if len(argv) == 1:
+        path = argv[0]
+        data = _read_file(path)
+        c = count(data)
+        print(f"{c['lines']} {c['words']} {c['chars']}")
+        return
+
+    # Multiple arguments: print one line per file with filename, then a total line
+    total_lines = 0
+    total_words = 0
+    total_chars = 0
+    for path in argv:
+        data = _read_file(path)
+        c = count(data)
+        total_lines += c['lines']
+        total_words += c['words']
+        total_chars += c['chars']
+        print(f"{c['lines']} {c['words']} {c['chars']} {path}")
+    print(f"{total_lines} {total_words} {total_chars} total")
 
 
 if __name__ == "__main__":
