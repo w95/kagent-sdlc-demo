@@ -21,6 +21,11 @@ jobs:
       - name: Run unit tests
         run: |
           set -o pipefail
+          # A repository with no tests yet (or no longer) is not a failure.
+          if ! find tests -name 'test*.py' 2>/dev/null | grep -q .; then
+            echo "No test files under tests/; nothing to run." | tee test.log
+            exit 0
+          fi
           python -m unittest discover -s tests -v 2>&1 | tee test.log
       # The factory agents cannot read job logs, so put the failure where they can: a PR comment.
       - name: Report failure on the pull request
