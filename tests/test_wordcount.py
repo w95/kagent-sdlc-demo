@@ -1,55 +1,88 @@
 import io
+import os
 import sys
+import tempfile
 import unittest
+
 from wordcount import count, main
 
 
-class TestCountFunction(unittest.TestCase):
-    def test_empty(self):
+class TestWordCount(unittest.TestCase):
+    def test_count_empty(self):
         self.assertEqual(count(""), {"lines": 0, "words": 0, "chars": 0})
 
-    def test_single_line(self):
-        text = "hello world"
-        self.assertEqual(count(text), {"lines": 1, "words": 2, "chars": len(text)})
+    def test_count_basic(self):
+        txt = "a b\nc"
+        # lines: 2, words: 3, chars: len("a b\nc") == 5
+        self.assertEqual(count(txt), {"lines": 2, "words": 3, "chars": 5})
 
-    def test_multiline(self):
-        text = "one two\nthree four\n"
-        # endswith newline: two lines (because trailing newline means last line is empty?)
-        # Our implementation counts lines as number of '\n' plus 0 if endswith newline else 1
-        # For text with trailing newline: lines = text.count('\n') = 2
-        self.assertEqual(count(text), {"lines": 2, "words": 4, "chars": len(text)})
-
-
-class TestCLI(unittest.TestCase):
-    def test_cli_with_file(self):
-        # create a temporary file
-        import tempfile
-        with tempfile.NamedTemporaryFile(mode="w+", delete=False, encoding="utf-8") as tf:
-            tf.write("a b c\n")
-            tf.flush()
-            path = tf.name
-        # capture stdout
-        old_stdout = sys.stdout
-        try:
-            sys.stdout = io.StringIO()
-            main([path])
-            out = sys.stdout.getvalue()
-        finally:
-            sys.stdout = old_stdout
-        self.assertEqual(out, "1 3 6\n")
-
-    def test_cli_stdin(self):
+    def test_main_stdin(self):
+        txt = "one two\nthree"
         old_stdin = sys.stdin
         old_stdout = sys.stdout
         try:
-            sys.stdin = io.StringIO("x y\n")
+            sys.stdin = io.StringIO(txt)
             sys.stdout = io.StringIO()
             main([])
             out = sys.stdout.getvalue()
         finally:
             sys.stdin = old_stdin
             sys.stdout = old_stdout
-        self.assertEqual(out, "1 2 4\n")
+        # lines=2, words=3, chars = len(txt)
+        self.assertEqual(out, f"2 3 {len(txt)}\n")
+
+    def test_main_single_file(self):
+        txt = "hello world\n"
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8") as tf:
+            tf.write(txt)
+            path = tf.name
+        try:
+            old_stdout = sys.stdout
+            try:
+                sys.stdout = io.StringIO()
+                main([path])
+                out = sys.stdout.getvalue()
+            finally:
+                sys.stdout = old_stdout
+            # lines: text ends with newline -> text.count('\n')=1 and endswith '\n' so lines=1
+            self.assertEqual(out, f"1 2 {len(txt)}\n")
+        finally:
+            os.remove(path)
+
+    def test_main_multiple_files(self):
+        txt1 = "a b\n"
+        txt2 = "c d e"
+        f1 = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")
+        f2 = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")
+        try:
+            f1.write(txt1)
+            f2.write(txt2)
+            f1.close()
+            f2.close()
+            old_stdout = sys.stdout
+            try:
+                sys.stdout = io.StringIO()
+                main([f1.name, f2.name])
+                out = sys.stdout.getvalue()
+            finally:
+                sys.stdout = old_stdout
+            # compute expected
+            c1 = count(txt1)
+            c2 = count(txt2)
+            expected_lines = [f"{c1['lines']} {c1['words']} {c1['chars']} {f1.name}",
+                              f"{c2['lines']} {c2['words']} {c2['chars']} {f2.name}",
+                              f"{c1['lines']+c2['lines']} {c1['words']+c2['words']} {c1['chars']+c2['chars']} total"]
+            expected = "\n".join(expected_lines) + "\n"
+            self.assertEqual(out, expected)
+        finally:
+            try:
+                os.remove(f1.name)
+            except Exception:
+                pass
+            try:
+                os.remove(f2.name)
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":
