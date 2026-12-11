@@ -1,17 +1,13 @@
 # kagent-sdlc-demo
-Demo repo built by a kagent SDLC agent factory (planner, developer, reviewer)
 
+This repository contains a small word-count utility and tests.
 
 ## Usage
 
-Run the word count CLI:
+Run the script with one or more filenames:
 
-python -m wordcount path/to/file.txt
+```bash
+python wordcount.py README.md
+```
 
-Or read from stdin:
-
-cat file.txt | python -m wordcount
-
-Run tests:
-
-python -m unittest
+The script prints the number of lines, words, and bytes for each file.
